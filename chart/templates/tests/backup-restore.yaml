@@ -1,0 +1,67 @@
+{{- include "gluon.tests.script-configmap.overrides" (list . "kasten-test.script-configmap") }}
+{{- define "kasten-test.script-configmap" }}
+metadata:
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+{{- end }}
+---
+{{- include "gluon.tests.script-runner.overrides" (list . "kasten-test.script-runner") }}
+{{- define "kasten-test.script-runner" }}
+metadata:
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+{{- end }}
+{{- if and .Values.bbtests.enabled .Values.bbtests.scripts }}
+---
+# The backup/restore test creates a namespace and Kasten resources outside the
+# release namespace, which gluon's namespaced Role does not cover.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}-script-test
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-weight": "-5"
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets", "services"]
+    verbs: ["get", "list", "create", "delete", "update", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: ["apiregistration.k8s.io"]
+    resources: ["apiservices"]
+    verbs: ["get", "list"]
+  - apiGroups: ["config.kio.kasten.io"]
+    resources: ["policies", "profiles"]
+    verbs: ["get", "list", "create", "delete", "update", "patch"]
+  - apiGroups: ["actions.kio.kasten.io"]
+    resources: ["runactions", "restoreactions", "backupactions", "exportactions", "retireactions"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: ["apps.kio.kasten.io"]
+    resources: ["restorepoints", "restorepointcontents", "applications"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}-script-test
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-weight": "-5"
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ .Release.Name }}-{{ .Release.Namespace }}-script-test
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Release.Name }}-script-sa
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,0 +1,54 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kasten
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+    {{- with .Values.monitoring.serviceMonitor.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k10
+    matchExpressions:
+      # Kasten service Services carry a "run: <name>-svc" label. The Prometheus
+      # front-end Service is excluded because it serves under a path prefix.
+      - key: run
+        operator: Exists
+      - key: run
+        operator: NotIn
+        values:
+          - prometheus-server
+          - aggregatedapis-svc
+          - frontend-svc
+  endpoints:
+    {{- range $port, $service := (include "kasten.metricsPorts" . | fromYaml) }}
+    - port: {{ $port }}
+      path: /metrics
+      interval: {{ $.Values.monitoring.serviceMonitor.interval }}
+      scrapeTimeout: {{ $.Values.monitoring.serviceMonitor.scrapeTimeout }}
+      scheme: {{ $.Values.monitoring.serviceMonitor.scheme }}
+      {{- with $.Values.monitoring.serviceMonitor.tlsConfig }}
+      tlsConfig:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      relabelings:
+        # Match the "service" label Kasten's own Prometheus uses, so the
+        # Kasten Grafana dashboards work against Big Bang Prometheus.
+        {{- if $service }}
+        - targetLabel: service
+          replacement: {{ $service }}
+        {{- else }}
+        - sourceLabels: [service]
+          regex: (.+)-svc
+          targetLabel: service
+          replacement: $1
+        {{- end }}
+    {{- end }}
+{{- end }}

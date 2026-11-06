@@ -1,0 +1,22 @@
+{{- $istio := index .Values "bb-common" "istio" | default dict }}
+{{- if and (dig "enabled" false $istio) .Values.aggregatedApis.permissiveMtls .Values.upstream.apiservices.deployed }}
+# The Kubernetes API server is not part of the mesh. It calls the Kasten
+# aggregated API server over its own TLS on port 10250, so that port must accept
+# traffic without a mesh certificate. All other ports keep the namespace mode.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: kasten-aggregatedapis
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      run: aggregatedapis-svc
+  mtls:
+    mode: {{ dig "mtls" "mode" "STRICT" $istio }}
+  portLevelMtls:
+    {{ .Values.upstream.service.aggregatedApiPort | quote }}:
+      mode: PERMISSIVE
+{{- end }}

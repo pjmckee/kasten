@@ -1,0 +1,96 @@
+apiVersion: v2
+name: kasten
+version: 9.0.10-bb.0
+appVersion: 9.0.10
+kubeVersion: ">=1.33.0-0"
+description: Big Bang package for Veeam Kasten, a Kubernetes backup, restore, disaster recovery, and application mobility platform
+home: https://www.veeam.com/products/cloud/kubernetes-data-protection.html
+icon: https://docs.kasten.io/img/kasten.png
+dependencies:
+  - name: gluon
+    version: 1.1.11
+    repository: oci://registry1.dso.mil/bigbang
+  - name: k10
+    alias: upstream
+    version: 9.0.10
+    repository: https://charts.kasten.io
+  - name: bb-common
+    version: 1.6.1
+    repository: "oci://registry1.dso.mil/bigbang"
+annotations:
+  bigbang.dev/maintenanceTrack: bb_integrated
+  bigbang.dev/passthrough: "true"
+  bigbang.dev/passthrough-toplevel-key: upstream
+  bigbang.dev/applicationVersions: |
+    - Kasten: 9.0.10
+  bigbang.dev/upstreamReleaseNotesMarkdown: |
+    - [Find our upstream application release notes here](https://docs.kasten.io/latest/releasenotes)
+    - [and the upstream chart values here](https://artifacthub.io/packages/helm/kasten/k10?modal=values)
+  helm.sh/images: |
+    - name: aggregatedapis
+      image: registry1.dso.mil/ironbank/veeam/kasten/aggregatedapis:9.0.10
+    - name: auth
+      image: registry1.dso.mil/ironbank/veeam/kasten/auth:9.0.10
+    - name: bloblifecyclemanager
+      image: registry1.dso.mil/ironbank/veeam/kasten/bloblifecyclemanager:9.0.10
+    - name: catalog
+      image: registry1.dso.mil/ironbank/veeam/kasten/catalog:9.0.10
+    - name: controllermanager
+      image: registry1.dso.mil/ironbank/veeam/kasten/controllermanager:9.0.10
+    - name: crypto
+      image: registry1.dso.mil/ironbank/veeam/kasten/crypto:9.0.10
+    - name: dashboardbff
+      image: registry1.dso.mil/ironbank/veeam/kasten/dashboardbff:9.0.10
+    - name: datamover
+      image: registry1.dso.mil/ironbank/veeam/kasten/datamover:9.0.10
+    - name: events
+      image: registry1.dso.mil/ironbank/veeam/kasten/events:9.0.10
+    - name: executor
+      image: registry1.dso.mil/ironbank/veeam/kasten/executor:9.0.10
+    - name: frontend
+      image: registry1.dso.mil/ironbank/veeam/kasten/frontend:9.0.10
+    - name: garbagecollector
+      image: registry1.dso.mil/ironbank/veeam/kasten/garbagecollector:9.0.10
+    - name: gateway
+      image: registry1.dso.mil/ironbank/veeam/kasten/gateway:9.0.10
+    - name: jobs
+      image: registry1.dso.mil/ironbank/veeam/kasten/jobs:9.0.10
+    - name: kanister
+      image: registry1.dso.mil/ironbank/veeam/kasten/kanister:9.0.10
+    - name: kanister-tools
+      image: registry1.dso.mil/ironbank/veeam/kasten/kanister-tools:9.0.10
+    - name: k10tools
+      image: registry1.dso.mil/ironbank/veeam/kasten/k10tools:9.0.10
+    - name: logging
+      image: registry1.dso.mil/ironbank/veeam/kasten/logging:9.0.10
+    - name: metering
+      image: registry1.dso.mil/ironbank/veeam/kasten/metering:9.0.10
+    - name: metric-sidecar
+      image: registry1.dso.mil/ironbank/veeam/kasten/metric-sidecar:9.0.10
+    - name: repositories
+      image: registry1.dso.mil/ironbank/veeam/kasten/repositories:9.0.10
+    - name: state
+      image: registry1.dso.mil/ironbank/veeam/kasten/state:9.0.10
+    - name: upgrade
+      image: registry1.dso.mil/ironbank/veeam/kasten/upgrade:9.0.10
+    - name: vbrintegrationapi
+      image: registry1.dso.mil/ironbank/veeam/kasten/vbrintegrationapi:9.0.10
+    - name: init
+      image: registry1.dso.mil/ironbank/veeam/kasten/init:9.0.10
+    - name: frsession
+      image: registry1.dso.mil/ironbank/veeam/kasten/frsession:9.0.10
+    - name: prometheus
+      condition: upstream.prometheus.server.enabled
+      image: registry1.dso.mil/ironbank/opensource/prometheus/prometheus:v3.16.0
+    - name: prometheus-config-reloader
+      condition: upstream.prometheus.server.enabled
+      image: registry1.dso.mil/ironbank/opensource/prometheus-operator/prometheus-config-reloader:v0.94.2
+    - name: dex
+      condition: upstream.auth.ldap.enabled
+      image: registry1.dso.mil/ironbank/opensource/dexidp/dex:v2.46.1
+    - name: kasten-tester
+      condition: bbtests.enabled
+      image: registry1.dso.mil/ironbank/big-bang/devops-tester:1.4
+    - name: base
+      condition: bbtests.enabled
+      image: registry1.dso.mil/ironbank/big-bang/base:2.1.0

@@ -1,0 +1,12 @@
+dependencies:
+- name: gluon
+  repository: oci://registry1.dso.mil/bigbang
+  version: 1.1.11
+- name: k10
+  repository: https://charts.kasten.io
+  version: 9.0.10
+- name: bb-common
+  repository: oci://registry1.dso.mil/bigbang
+  version: 1.6.1
+digest: sha256:1359cd040c5745b0dc0faf9c699b5a552d14892061e935d0c5a2d7c00ab686e5
+generated: "2026-11-06T08:38:32.4040904-08:00"

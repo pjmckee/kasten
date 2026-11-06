@@ -1,0 +1,40 @@
+{{- if and .Values.monitoring.enabled .Values.monitoring.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kasten
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+    {{- with .Values.monitoring.prometheusRule.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: kasten
+      rules:
+        - alert: KastenMetricsAbsent
+          annotations:
+            summary: Prometheus is not scraping any Kasten services.
+            description: No Kasten service targets in namespace {{ .Release.Namespace }} have been scraped for 10 minutes.
+          expr: absent(up{namespace="{{ .Release.Namespace }}", service="catalog"})
+          for: 10m
+          labels:
+            severity: critical
+        - alert: KastenServiceDown
+          annotations:
+            summary: A Kasten service is down.
+            description: Kasten service {{`{{ $labels.service }}`}} ({{`{{ $labels.pod }}`}}) has not answered metrics scrapes for 10 minutes.
+          expr: up{namespace="{{ .Release.Namespace }}", service=~"catalog|controllermanager|crypto|dashboardbff|executor|jobs|kanister|logging|metering|state|auth"} == 0
+          for: 10m
+          labels:
+            severity: critical
+        - alert: KastenPodsNotReady
+          annotations:
+            summary: Kasten pods are not ready.
+            description: Pod {{`{{ $labels.pod }}`}} in namespace {{ .Release.Namespace }} has not been ready for 15 minutes.
+          expr: sum by (pod) (kube_pod_status_ready{namespace="{{ .Release.Namespace }}", condition="false"}) > 0
+          for: 15m
+          labels:
+            severity: warning
+{{- end }}
