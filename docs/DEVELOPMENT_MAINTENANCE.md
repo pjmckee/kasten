@@ -1,0 +1,61 @@
+# Kasten Development and Maintenance Guide
+
+## How to upgrade the Kasten package chart
+
+1. Start from the Renovate branch, or create a branch from `main`.
+2. Read the upstream [release notes](https://docs.kasten.io/latest/releasenotes) for every version between the current and target versions.
+   Look for removed or renamed values, new images, new Services or ports, and Kubernetes version support changes.
+3. Update `chart/Chart.yaml`:
+   - `dependencies[name=k10].version` and `appVersion` to the new Kasten version.
+   - `version` to `<new version>-bb.0`.
+   - Every `helm.sh/images` entry under `registry1.dso.mil/ironbank/veeam/kasten/` to the new tag.
+4. Update `upstream.global.image.tag` in `chart/values.yaml` to the same version.
+   Check the Iron Bank tags for `prometheus`, `prometheus-config-reloader`, and `dex` too.
+5. Confirm Iron Bank has every image at the new tag. The Kasten images live in the
+   [`dsop/veeam/kasten`](https://repo1.dso.mil/dsop/veeam/kasten) group, and each project's `hardening_manifest.yaml` lists the tag.
+   `k10tools ironbank image list` prints the full list for a release.
+6. Run `helm dependency update ./chart` (needs a registry1 login for the `bb-common` and `gluon` OCI charts).
+7. Render the upstream chart and compare it with the previous version:
+
+   ```shell
+   helm template k10 chart -n kasten-io --kube-version 1.35.0 > /tmp/new.yaml
+   ```
+
+   Check for:
+   - New Deployments or init containers, and their `securityContext`.
+     New capabilities or root users need a Kyverno exception in the umbrella (`chart/templates/kasten/_policyexceptions.tpl` in Big Bang).
+   - New Services or ports. Metrics ports belong in `kasten.metricsPorts` (`chart/templates/bigbang/_helpers.tpl`) and in the `k10:[...]` ingress rule in `chart/values.yaml`.
+   - Changes to the aggregated API port (`service.aggregatedApiPort`) or the APIService list.
+   - Changes to the upstream dashboards in `charts/k10/grafana/dashboards`, especially their label selectors.
+8. Update `CHANGELOG.md` and regenerate `README.md` with helm-docs ([gluon instructions](https://repo1.dso.mil/big-bang/product/packages/gluon/-/blob/master/docs/bb-package-readme.md)).
+9. Test with the Big Bang umbrella as described below, in both ambient and sidecar mode.
+
+## Modifications made to the upstream chart
+
+None. See [BBCHANGES.md](BBCHANGES.md) for the default values and templates Big Bang adds around it.
+
+## Testing new Kasten versions
+
+Use a k3d cluster with Big Bang. The [dev override](dev-overrides/kasten-testing.yaml) enables Kasten with the core packages and points it at a branch.
+
+```shell
+helm upgrade -i bigbang ../bigbang/chart -n bigbang --create-namespace \
+  -f ../bigbang/tests/test-values.yaml \
+  -f docs/dev-overrides/kasten-testing.yaml \
+  -f <registry-credentials>.yaml
+```
+
+Then check:
+
+1. All Big Bang HelmReleases are `Ready`, including `kasten`.
+2. Every pod in `kasten-io` is `Running`, with no Kyverno admission denials in `kubectl get events -n kasten-io`.
+3. `kubectl get apiservice | grep kio.kasten.io` shows every APIService as `True`.
+4. `https://kasten.dev.bigbang.mil/` redirects to `/k10/` and shows the login page.
+   Sign in with a token: `kubectl -n kasten-io create token gateway --duration=1h`. Without SSO, any service account token with Kasten RBAC works.
+5. In Prometheus, `up{namespace="kasten-io"}` is 1 for every Kasten service target.
+6. Grafana has the "Kasten Health", "Kasten Catalog", and "Kasten REST API" dashboards, and they show data.
+7. Loki has logs for `{namespace="kasten-io"}`.
+8. `helm test k10 -n kasten-io` passes. It backs up, deletes, and restores the `kasten-bbtest` namespace,
+   and also exports to S3 when `bbtests.scripts.envs.S3_ENDPOINT` is set (the package CI values export to the in-cluster MinIO).
+9. Run a manual backup and restore of a stateful workload with a CSI StorageClass that supports snapshots, if your cluster has one.
+   k3d's `local-path` provisioner does not support snapshots, so Kasten only protects specs and generic volume data there.

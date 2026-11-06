@@ -1,0 +1,36 @@
+# Dev override: Kasten from a package branch, with the Big Bang core packages it integrates with.
+# Use with the Big Bang chart and your registry1 credentials, for example:
+#   helm upgrade -i bigbang ../bigbang/chart -n bigbang --create-namespace \
+#     -f docs/dev-overrides/kasten-testing.yaml -f registry-credentials.yaml
+packages:
+  # k3d needs the k3s CNI paths for Istio ambient mode.
+  istioCNI:
+    values:
+      upstream:
+        global:
+          platform: k3s
+
+  # Packages Kasten does not integrate with; disabled to keep a dev cluster small.
+  kiali:
+    enabled: false
+  kyvernoReporter:
+    enabled: false
+  neuvector:
+    enabled: false
+  tempo:
+    enabled: false
+
+  kyverno:
+    values:
+      upstream:
+        admissionController:
+          replicas: 1
+
+  kasten:
+    enabled: true
+    git:
+      tag: null
+      branch: main
+    values:
+      bbtests:
+        enabled: true
