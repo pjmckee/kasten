@@ -147,6 +147,11 @@ upstream:
     mode: airgap
 
   global:
+    podAnnotations:
+      # BB fix: the aggregated API Service names its TLS port "http", so an Istio sidecar parses the
+      # Kubernetes API server's TLS as plaintext HTTP and drops it. Skip the sidecar for 10250
+      # (only aggregatedapis-svc listens there). Ignored when Istio sidecars are not injected.
+      traffic.sidecar.istio.io/excludeInboundPorts: "10250"
     image:
       registry: registry1.dso.mil/ironbank/veeam/kasten
       tag: "9.0.10"

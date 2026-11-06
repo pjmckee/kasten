@@ -24,6 +24,7 @@ Everything Big Bang adds lives in `chart/templates/bigbang/`, `chart/templates/t
 | `global.ironbank.enabled` | unset | `true` | Kasten's documented Iron Bank mode; fails the render if unsupported subcharts are enabled |
 | `global.imagePullSecret` | `""` | `private-registry` | The pull secret Big Bang creates in every package namespace |
 | `global.copyImagePullSecretsToAppNamespaces` | `false` | `true` | On Kubernetes 1.35+, worker pods that Kasten starts in application namespaces need the pull secret there |
+| `global.podAnnotations."traffic.sidecar.istio.io/excludeInboundPorts"` | unset | `"10250"` | The aggregated API Service names its TLS port `http`, so an Istio sidecar parses the Kubernetes API server's TLS as plaintext HTTP and closes the connection (`FailedDiscoveryCheck ... EOF`). Only `aggregatedapis-svc` listens on 10250 |
 | `services.securityContext.runAsGroup` | unset | `1000` | `require-non-root-group` Kyverno policy |
 | `prometheus.server.containerSecurityContext` / `prometheus.configmapReload.prometheus.containerSecurityContext` | seccomp only | adds `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL` | `disallow-privilege-escalation` and `require-drop-all-capabilities` |
 | `auth.tokenAuth.enabled` | `false` | `true` | The dashboard is published on the Istio gateway, so it must not be open. The umbrella switches to OIDC when SSO is enabled |
@@ -38,7 +39,7 @@ Everything Big Bang adds lives in `chart/templates/bigbang/`, `chart/templates/t
 | --- | --- | --- |
 | `bigbang/servicemonitor.yaml` | `monitoring.enabled` | Scrapes `/metrics` on every Kasten service port (8000-8003) and relabels `service` to match Kasten's own Prometheus, so the upstream dashboards work against Big Bang Prometheus |
 | `bigbang/prometheusrule.yaml` | `monitoring.enabled` and `monitoring.prometheusRule.enabled` | Alerts for missing metrics, down services, and pods that are not ready |
-| `bigbang/peerauthentication-aggregatedapis.yaml` | `bb-common.istio.enabled` and `aggregatedApis.permissiveMtls` | Sets port 10250 on `aggregatedapis-svc` to PERMISSIVE so the Kubernetes API server, which is outside the mesh, can call the `*.kio.kasten.io` APIServices |
+| `bigbang/peerauthentication-aggregatedapis.yaml` | `bb-common.istio.enabled` and `aggregatedApis.permissiveMtls` | Sets port 10250 on `aggregatedapis-svc` to PERMISSIVE so the Kubernetes API server, which is outside the mesh, can call the `*.kio.kasten.io` APIServices in ambient mode (in sidecar mode the port bypasses the sidecar entirely; see `excludeInboundPorts` above) |
 | `tests/backup-restore.yaml` | `bbtests.enabled` | Gluon script test plus a test-only ClusterRole for creating the test namespace and Kasten actions |
 
 ## bb-common NetworkPolicies

@@ -92,6 +92,7 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | upstream.auth.tokenAuth.enabled | bool | `true` | Big Bang default: require a Kubernetes service account token to sign in to the dashboard. The Big Bang umbrella switches to OIDC when `packages.kasten.sso.enabled` is true. |
 | upstream.eula.accept | bool | `false` | Accept the Kasten EULA at install time. When true, `upstream.eula.company` and `upstream.eula.email` are required. When false, the EULA is accepted in the dashboard on first login. |
 | upstream.metering.mode | string | `"airgap"` | `airgap` stops Kasten from reporting license and usage data to Veeam over the internet. Big Bang defaults to airgap because NetworkPolicies block internet egress by default. |
+| upstream.global.podAnnotations."traffic.sidecar.istio.io/excludeInboundPorts" | string | `"10250"` |  |
 | upstream.global.image.registry | string | `"registry1.dso.mil/ironbank/veeam/kasten"` |  |
 | upstream.global.image.tag | string | `"9.0.10"` |  |
 | upstream.global.image.pullPolicy | string | `"Always"` |  |
