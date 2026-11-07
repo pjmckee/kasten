@@ -37,7 +37,7 @@ Everything Big Bang adds lives in `chart/templates/bigbang/`, `chart/templates/t
 
 | Template | Renders when | What it does |
 | --- | --- | --- |
-| `bigbang/servicemonitor.yaml` | `monitoring.enabled` | Scrapes `/metrics` on every Kasten service port (8000-8003) and relabels `service` to match Kasten's own Prometheus, so the upstream dashboards work against Big Bang Prometheus |
+| `bigbang/servicemonitor.yaml` | `monitoring.enabled` | Scrapes `/metrics` on every Kasten service port (8000-8003), selected by release because the upstream alias makes `app.kubernetes.io/name` equal `upstream`. Relabels `service` to match Kasten's own Prometheus so the upstream dashboards work, and scrapes over HTTP/1.1 because Istio sidecars proxy the non-HTTP-named ports 8001-8003 as TCP |
 | `bigbang/prometheusrule.yaml` | `monitoring.enabled` and `monitoring.prometheusRule.enabled` | Alerts for missing metrics, down services, and pods that are not ready |
 | `bigbang/peerauthentication-aggregatedapis.yaml` | `bb-common.istio.enabled` and `aggregatedApis.permissiveMtls` | Sets port 10250 on `aggregatedapis-svc` to PERMISSIVE so the Kubernetes API server, which is outside the mesh, can call the `*.kio.kasten.io` APIServices in ambient mode (in sidecar mode the port bypasses the sidecar entirely; see `excludeInboundPorts` above) |
 | `tests/backup-restore.yaml` | `bbtests.enabled` | Gluon script test plus a test-only ClusterRole for creating the test namespace and Kasten actions |
