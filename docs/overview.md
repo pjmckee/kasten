@@ -21,6 +21,13 @@ into the same or a different namespace or cluster.
 - Kasten keeps its own Prometheus for its dashboard reports. Big Bang Prometheus also scrapes the Kasten services, and
   the Kasten Grafana dashboards are installed for Big Bang Grafana.
 
+## CPU requirement
+
+The Iron Bank Kasten 9.0.x images are built on UBI 10, which requires x86-64-v3 CPUs (AVX2, BMI1/2, FMA, F16C,
+LZCNT, MOVBE). On older CPUs, or virtual machines whose CPU model hides any of these, every Kasten container exits
+immediately with `Fatal glibc error: CPU does not support x86-64-v3`. Check a node with
+`/lib64/ld-linux-x86-64.so.2 --help`; it must list `x86-64-v3 (supported, searched)`.
+
 ## Storage
 
 Kasten needs:
