@@ -24,7 +24,7 @@
    Check for:
    - New Deployments or init containers, and their `securityContext`.
      New capabilities or root users need a Kyverno exception in the umbrella (`chart/templates/kasten/_policyexceptions.tpl` in Big Bang).
-   - New Services or ports. Metrics ports belong in `kasten.metricsPorts` (`chart/templates/bigbang/_helpers.tpl`) and in the `k10:[...]` ingress rule in `chart/values.yaml`.
+   - New Services or ports. Metrics ports belong in `kasten.metricsPorts` (`chart/templates/bigbang/_helpers.tpl`) and in the `kasten:[...]` ingress rule in `chart/values.yaml`. Note that the upstream chart labels its pods `app.kubernetes.io/name: upstream` (the dependency alias), so select on that label or on `app.kubernetes.io/instance`.
    - Changes to the aggregated API port (`service.aggregatedApiPort`) or the APIService list.
    - Changes to the upstream dashboards in `charts/k10/grafana/dashboards`, especially their label selectors.
 8. Update `CHANGELOG.md` and regenerate `README.md` with helm-docs ([gluon instructions](https://repo1.dso.mil/big-bang/product/packages/gluon/-/blob/master/docs/bb-package-readme.md)).

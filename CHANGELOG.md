@@ -9,5 +9,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Iron Bank images from `registry1.dso.mil/ironbank/veeam/kasten` plus Iron Bank Prometheus, config reloader, and Dex
 - `bb-common` 1.6.1 for NetworkPolicies, Istio (sidecar and ambient), AuthorizationPolicies, and the dashboard route
 - Istio support for the Kasten aggregated API server: port 10250 skips the sidecar in sidecar mode and is PERMISSIVE in ambient mode, so the Kubernetes API server can reach it
-- ServiceMonitor, PrometheusRule, and the upstream Grafana dashboards for Big Bang monitoring
+- ServiceMonitor (selected by release, since the upstream alias sets app.kubernetes.io/name=upstream), PrometheusRule, and the upstream Grafana dashboards for Big Bang monitoring
 - Gluon script test that backs up, deletes, and restores a test namespace (optionally exporting to S3)

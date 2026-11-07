@@ -69,8 +69,9 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | bb-common.networkPolicies.ingress.definitions.kubeAPI.from[2].ipBlock.cidr | string | `"10.0.0.0/8"` |  |
 | bb-common.networkPolicies.ingress.to.aggregatedapis:10250.podSelector.matchLabels.run | string | `"aggregatedapis-svc"` |  |
 | bb-common.networkPolicies.ingress.to.aggregatedapis:10250.from.definition.kubeAPI | bool | `true` |  |
-| bb-common.networkPolicies.ingress.to.k10:[8000,8001,8002,8003].from.k8s.monitoring-monitoring-kube-prometheus@monitoring/prometheus | bool | `false` |  |
-| bb-common.networkPolicies.ingress.to.k10:[8000,8001,8002,8003].from.k8s.alloy-alloy-metrics@alloy/alloy-metrics | bool | `false` |  |
+| bb-common.networkPolicies.ingress.to.kasten:[8000,8001,8002,8003].podSelector.matchLabels."app.kubernetes.io/name" | string | `"upstream"` |  |
+| bb-common.networkPolicies.ingress.to.kasten:[8000,8001,8002,8003].from.k8s.monitoring-monitoring-kube-prometheus@monitoring/prometheus | bool | `false` |  |
+| bb-common.networkPolicies.ingress.to.kasten:[8000,8001,8002,8003].from.k8s.alloy-alloy-metrics@alloy/alloy-metrics | bool | `false` |  |
 | bb-common.networkPolicies.egress.definitions.storage-subnets.to[0].ipBlock.cidr | string | `"0.0.0.0/0"` |  |
 | bb-common.networkPolicies.egress.definitions.storage-subnets.ports[0].port | int | `443` |  |
 | bb-common.networkPolicies.egress.definitions.storage-subnets.ports[0].protocol | string | `"TCP"` |  |

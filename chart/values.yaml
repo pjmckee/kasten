@@ -73,7 +73,11 @@ bb-common:
             definition:
               kubeAPI: true
         # Metrics scraping of Kasten services. Ports 8000-8003 serve /metrics on the Kasten service pods.
-        k10:[8000,8001,8002,8003]:
+        kasten:[8000,8001,8002,8003]:
+          # The upstream chart derives app.kubernetes.io/name from the chart name, which is the "upstream" alias here.
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: upstream
           from:
             k8s:
               monitoring-monitoring-kube-prometheus@monitoring/prometheus: false
