@@ -53,6 +53,7 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | monitoring.serviceMonitor.scrapeTimeout | string | `"10s"` | Scrape timeout for Kasten service metrics. |
 | monitoring.serviceMonitor.scheme | string | `"http"` | Scrape scheme. The Big Bang umbrella sets `https` when Istio sidecar mTLS is in use. |
 | monitoring.serviceMonitor.tlsConfig | object | `{}` | TLS configuration for the ServiceMonitor endpoints. The Big Bang umbrella sets the Istio sidecar certificates when needed. |
+| monitoring.serviceMonitor.enableHttp2 | bool | `false` | Scrape over HTTP/2. Keep false: with Istio sidecars, ports 8001-8003 are proxied as TCP and the Kasten services speak HTTP/1.1. |
 | monitoring.prometheusRule.enabled | bool | `true` | Create a PrometheusRule with Kasten availability and action-failure alerts. |
 | monitoring.prometheusRule.additionalLabels | object | `{}` | Additional labels for the PrometheusRule. |
 | aggregatedApis.permissiveMtls | bool | `true` | When Istio is enabled, set port 10250 on the Kasten aggregated API server to PERMISSIVE mTLS. The Kubernetes API server is outside the mesh and cannot present a mesh certificate, so the `*.kio.kasten.io` APIServices are unavailable without this. |

@@ -20,6 +20,8 @@ monitoring:
     scheme: http
     # -- TLS configuration for the ServiceMonitor endpoints. The Big Bang umbrella sets the Istio sidecar certificates when needed.
     tlsConfig: {}
+    # -- Scrape over HTTP/2. Keep false: with Istio sidecars, ports 8001-8003 are proxied as TCP and the Kasten services speak HTTP/1.1.
+    enableHttp2: false
   prometheusRule:
     # -- Create a PrometheusRule with Kasten availability and action-failure alerts.
     enabled: true

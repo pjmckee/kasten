@@ -35,6 +35,9 @@ spec:
       interval: {{ $.Values.monitoring.serviceMonitor.interval }}
       scrapeTimeout: {{ $.Values.monitoring.serviceMonitor.scrapeTimeout }}
       scheme: {{ $.Values.monitoring.serviceMonitor.scheme }}
+      # Ports 8001-8003 have non-protocol names, so an Istio sidecar passes them through as TCP.
+      # Prometheus must then speak HTTP/1.1, which is what the Kasten services serve.
+      enableHttp2: {{ $.Values.monitoring.serviceMonitor.enableHttp2 }}
       {{- with $.Values.monitoring.serviceMonitor.tlsConfig }}
       tlsConfig:
         {{- toYaml . | nindent 8 }}
