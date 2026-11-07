@@ -192,7 +192,8 @@ spec:
     - action: backup${EXPORT_ACTION}
 EOF
 
-RUN=$(cat <<EOF | kubectl create -o jsonpath='{.metadata.name}' -f -
+# Aggregated-API types (actions.kio.kasten.io) are not CRDs; skip client-side CRD lookup.
+RUN=$(cat <<EOF | kubectl create --validate=false -o jsonpath='{.metadata.name}' -f -
 apiVersion: actions.kio.kasten.io/v1alpha1
 kind: RunAction
 metadata:
@@ -222,7 +223,7 @@ echo "  Using restore point ${RP}"
 kubectl delete configmap bbtest-data -n "${APP_NS}"
 kubectl delete deployment bbtest-app -n "${APP_NS}"
 
-RESTORE=$(cat <<EOF | kubectl create -o jsonpath='{.metadata.name}' -f -
+RESTORE=$(cat <<EOF | kubectl create --validate=false -o jsonpath='{.metadata.name}' -f -
 apiVersion: actions.kio.kasten.io/v1alpha1
 kind: RestoreAction
 metadata:
