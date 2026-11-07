@@ -66,9 +66,9 @@ for api in apps actions repositories; do
 done
 echo "✅ Test 1 passed"
 
-echo "Test 2: Kasten Deployments are available and the dashboard responds"
+echo "Test 2: Kasten Deployments are available and the dashboard (login page) responds"
 kubectl wait deployment --all -n "${KASTEN_NS}" --for=condition=Available --timeout=600s
-code=$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 6 --retry-all-errors "http://gateway.${KASTEN_NS}.svc.cluster.local/${DASHBOARD_PATH:-k10}/" || true)
+code=$(curl -sL -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 6 --retry-all-errors "http://gateway.${KASTEN_NS}.svc.cluster.local/${DASHBOARD_PATH:-k10}/" || true)
 if [[ "${code}" != "200" ]]; then
   echo "❌ Dashboard returned HTTP ${code}"
   exit 1
