@@ -26,7 +26,10 @@
      New capabilities or root users need a Kyverno exception in the umbrella (`chart/templates/kasten/_policyexceptions.tpl` in Big Bang).
    - New Services or ports. Metrics ports belong in `kasten.metricsPorts` (`chart/templates/bigbang/_helpers.tpl`) and in the `kasten:[...]` ingress rule in `chart/values.yaml`. Note that the upstream chart labels its pods `app.kubernetes.io/name: upstream` (the dependency alias), so select on that label or on `app.kubernetes.io/instance`.
    - Changes to the aggregated API port (`service.aggregatedApiPort`) or the APIService list.
-   - Changes to the upstream dashboards in `charts/k10/grafana/dashboards`, especially their label selectors.
+   - Changes to the upstream dashboards in `charts/k10/grafana/dashboards`, especially their label selectors and the
+     `action_ended_total` counter, which the `KastenActionFailed` alert uses.
+   - Changed upstream defaults. `chart/values.yaml` only sets `upstream` values that differ from the upstream defaults,
+     so compare the new upstream `values.yaml` with the list in [BBCHANGES.md](BBCHANGES.md).
 8. Update `CHANGELOG.md` and regenerate `README.md` with helm-docs ([gluon instructions](https://repo1.dso.mil/big-bang/product/packages/gluon/-/blob/master/docs/bb-package-readme.md)).
 9. Test with the Big Bang umbrella as described below, in both ambient and sidecar mode.
 
@@ -37,6 +40,10 @@ None. See [BBCHANGES.md](BBCHANGES.md) for the default values and templates Big 
 ## Testing new Kasten versions
 
 Use a k3d cluster with Big Bang. The [dev override](dev-overrides/kasten-testing.yaml) enables Kasten with the core packages and points it at a branch.
+
+The test exports a restore point to Garage, an S3-compatible service that runs outside the cluster. Create the k3d
+cluster with `k3d-dev.sh --external-dependencies` so Garage is available at `garage:3900` on the `k3d-dependencies`
+network with the default test credentials. Big Bang's `manage.sh` pre-creates the `kasten` bucket.
 
 ```shell
 helm upgrade -i bigbang ../bigbang/chart -n bigbang --create-namespace \
@@ -51,11 +58,16 @@ Then check:
 2. Every pod in `kasten-io` is `Running`, with no Kyverno admission denials in `kubectl get events -n kasten-io`.
 3. `kubectl get apiservice | grep kio.kasten.io` shows every APIService as `True`.
 4. `https://kasten.dev.bigbang.mil/` redirects to `/k10/` and shows the login page.
-   Sign in with a token: `kubectl -n kasten-io create token gateway --duration=1h`. Without SSO, any service account token with Kasten RBAC works.
+   Sign in with the token of a service account that has Kasten RBAC. For a quick check, the `gateway` service account
+   already has it: `kubectl -n kasten-io create token gateway --duration=1h`. For real use, bind a dedicated
+   service account to `k10-admin` as described in the [Big Bang Kasten page](https://repo1.dso.mil/big-bang/bigbang/-/blob/master/docs/packages/addons/kasten.md).
 5. In Prometheus, `up{namespace="kasten-io"}` is 1 for every Kasten service target.
 6. Grafana has the "Kasten Health", "Kasten Catalog", and "Kasten REST API" dashboards, and they show data.
 7. Loki has logs for `{namespace="kasten-io"}`.
 8. `helm test k10 -n kasten-io` passes. It backs up, deletes, and restores the `kasten-bbtest` namespace,
-   and also exports to S3 when `bbtests.scripts.envs.S3_ENDPOINT` is set (the package CI values export to the in-cluster MinIO).
+   and also exports to S3 when `bbtests.scripts.envs.S3_ENDPOINT` is set (Big Bang's CI values and the dev override export to Garage).
+   The test's cluster-wide RBAC is removed again when the test succeeds.
 9. Run a manual backup and restore of a stateful workload with a CSI StorageClass that supports snapshots, if your cluster has one.
    k3d's `local-path` provisioner does not support snapshots, so Kasten only protects specs and generic volume data there.
+   This is the only check that exercises Kasten's worker pods (data mover and Kanister) under Kyverno, NetworkPolicies, and Istio.
+10. In Prometheus, check that the `kasten` rule group is loaded. Cancel or fail an action and confirm `KastenActionFailed` fires.

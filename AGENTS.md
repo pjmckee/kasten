@@ -21,10 +21,12 @@ semantics remain upstream-owned.
   upstream `k10` alias, libraries, images, and versions.
 - `chart/values.yaml` defines Big Bang values and the `upstream` passthrough
   entry point for the complete upstream chart surface.
-- `chart/templates/bigbang/` defines the ServiceMonitor, PrometheusRule, and
-  aggregated API PeerAuthentication.
+- `chart/templates/bigbang/` defines the ServiceMonitor, PrometheusRule,
+  aggregated API PeerAuthentication, and the OpenShift Istio CNI
+  NetworkAttachmentDefinition.
 - `chart/templates/tests/`, `chart/tests/scripts/`, and `tests/*.yaml` define the
-  live backup/restore test and umbrella package-CI selection.
+  live backup/restore test and umbrella package-CI selection; object storage is
+  the external Garage provided by Big Bang CI.
 - [`docs/BBCHANGES.md`](docs/BBCHANGES.md) and
   [`docs/DEVELOPMENT_MAINTENANCE.md`](docs/DEVELOPMENT_MAINTENANCE.md) define
   Big Bang modifications, upgrades, and integration testing.
@@ -36,6 +38,8 @@ semantics remain upstream-owned.
 
 - Keep general upstream configuration under `upstream`; keep only Big Bang-owned
   integration values at the top level.
+- Set an `upstream` value in `chart/values.yaml` only when Big Bang must differ
+  from the upstream default, and record it in `docs/BBCHANGES.md`.
 - Keep the upstream chart version, wrapper suffix, `appVersion`,
   `upstream.global.image.tag`, and the `helm.sh/images` list aligned. Every image
   must exist in Iron Bank at that tag.

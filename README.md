@@ -46,17 +46,17 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | global.domain | string | `"dev.bigbang.mil"` | Domain used to build the Kasten dashboard host name (`kasten.<domain>`). |
-| openshift | bool | `false` | Set to true when deploying on OpenShift. Passed through from the Big Bang umbrella. |
-| monitoring.enabled | bool | `false` | Toggle Big Bang monitoring integration: ServiceMonitor, PrometheusRule, and Kasten Grafana dashboards. The Big Bang umbrella sets this when Prometheus or Alloy metrics scraping is enabled. |
+| openshift | bool | `false` | Set to true when deploying on OpenShift. |
+| monitoring.enabled | bool | `false` | Toggle the ServiceMonitor and PrometheusRule. |
 | monitoring.serviceMonitor.additionalLabels | object | `{}` | Additional labels for the Kasten ServiceMonitor. |
 | monitoring.serviceMonitor.interval | string | `"30s"` | Scrape interval for Kasten service metrics. |
 | monitoring.serviceMonitor.scrapeTimeout | string | `"10s"` | Scrape timeout for Kasten service metrics. |
 | monitoring.serviceMonitor.scheme | string | `"http"` | Scrape scheme. The Big Bang umbrella sets `https` when Istio sidecar mTLS is in use. |
-| monitoring.serviceMonitor.tlsConfig | object | `{}` | TLS configuration for the ServiceMonitor endpoints. The Big Bang umbrella sets the Istio sidecar certificates when needed. |
+| monitoring.serviceMonitor.tlsConfig | object | `{}` | TLS configuration for the ServiceMonitor endpoints. |
 | monitoring.serviceMonitor.enableHttp2 | bool | `false` | Scrape over HTTP/2. Keep false: with Istio sidecars, ports 8001-8003 are proxied as TCP and the Kasten services speak HTTP/1.1. |
-| monitoring.prometheusRule.enabled | bool | `true` | Create a PrometheusRule with Kasten availability and action-failure alerts. |
+| monitoring.prometheusRule.enabled | bool | `true` | Create a PrometheusRule with Kasten availability and failed-action alerts. |
 | monitoring.prometheusRule.additionalLabels | object | `{}` | Additional labels for the PrometheusRule. |
-| aggregatedApis.permissiveMtls | bool | `true` | When Istio is enabled, set port 10250 on the Kasten aggregated API server to PERMISSIVE mTLS. The Kubernetes API server is outside the mesh and cannot present a mesh certificate, so the `*.kio.kasten.io` APIServices are unavailable without this. |
+| aggregatedApis.permissiveMtls | bool | `true` | When Istio is enabled, set port 10250 on the Kasten aggregated API server to PERMISSIVE mTLS. The Kubernetes API server calls it from outside the mesh. |
 | bb-common.istio.enabled | bool | `false` |  |
 | bb-common.istio.sidecar.enabled | bool | `false` |  |
 | bb-common.istio.sidecar.outboundTrafficPolicyMode | string | `"REGISTRY_ONLY"` |  |
@@ -90,14 +90,11 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | bb-common.routes.inbound.kasten.http[0].redirect.uri | string | `"/k10/"` |  |
 | bb-common.routes.inbound.kasten.http[1].route[0].destination.host | string | `"gateway"` |  |
 | bb-common.routes.inbound.kasten.http[1].route[0].destination.port.number | int | `80` |  |
-| upstream.networkPolicy | object | `{"create":true}` | Kasten creates its own NetworkPolicies. Big Bang disables them when bb-common NetworkPolicies are enabled because the upstream policies allow ingress to the gateway and aggregated API from any namespace. |
-| upstream.auth.tokenAuth.enabled | bool | `true` | Big Bang default: require a Kubernetes service account token to sign in to the dashboard. The Big Bang umbrella switches to OIDC when `packages.kasten.sso.enabled` is true. |
-| upstream.eula.accept | bool | `false` | Accept the Kasten EULA at install time. When true, `upstream.eula.company` and `upstream.eula.email` are required. When false, the EULA is accepted in the dashboard on first login. |
-| upstream.metering.mode | string | `"airgap"` | `airgap` stops Kasten from reporting license and usage data to Veeam over the internet. Big Bang defaults to airgap because NetworkPolicies block internet egress by default. |
+| upstream.auth.tokenAuth.enabled | bool | `true` |  |
+| upstream.metering.mode | string | `"airgap"` |  |
 | upstream.global.podAnnotations."traffic.sidecar.istio.io/excludeInboundPorts" | string | `"10250"` |  |
 | upstream.global.image.registry | string | `"registry1.dso.mil/ironbank/veeam/kasten"` |  |
 | upstream.global.image.tag | string | `"9.0.10"` |  |
-| upstream.global.image.pullPolicy | string | `"Always"` |  |
 | upstream.global.images.prometheus | string | `"registry1.dso.mil/ironbank/opensource/prometheus/prometheus:v3.16.0"` |  |
 | upstream.global.images.configmap-reload | string | `"registry1.dso.mil/ironbank/opensource/prometheus-operator/prometheus-config-reloader:v0.94.2"` |  |
 | upstream.global.images.dex | string | `"registry1.dso.mil/ironbank/opensource/dexidp/dex:v2.46.1"` |  |
@@ -111,7 +108,6 @@ helm install k10 chart/ --namespace kasten-io --create-namespace
 | upstream.prometheus.server.containerSecurityContext.allowPrivilegeEscalation | bool | `false` |  |
 | upstream.prometheus.server.containerSecurityContext.readOnlyRootFilesystem | bool | `true` |  |
 | upstream.prometheus.server.containerSecurityContext.capabilities.drop[0] | string | `"ALL"` |  |
-| upstream.grafana.dashboards.enabled | bool | `false` | Install the Kasten Grafana dashboards as ConfigMaps. The Big Bang umbrella enables this with Grafana. |
 | bbtests.enabled | bool | `false` |  |
 | bbtests.scripts.image | string | `"registry1.dso.mil/ironbank/big-bang/devops-tester:1.4"` |  |
 | bbtests.scripts.envs.TEST_NAMESPACE | string | `"kasten-bbtest"` |  |
