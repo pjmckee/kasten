@@ -37,4 +37,11 @@ spec:
           for: 15m
           labels:
             severity: warning
+        - alert: KastenActionFailed
+          annotations:
+            summary: A Kasten action failed.
+            description: At least one Kasten {{`{{ $labels.action }}`}} action failed in the last 15 minutes. Check the action in the Kasten dashboard.
+          expr: sum by (action) (increase(action_ended_total{namespace="{{ .Release.Namespace }}", state="failed"}[15m])) > 0
+          labels:
+            severity: warning
 {{- end }}

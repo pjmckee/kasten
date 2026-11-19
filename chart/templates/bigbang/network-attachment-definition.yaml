@@ -1,0 +1,9 @@
+{{- if and (index .Values "bb-common").istio.enabled .Values.openshift }}
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: istio-cni
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+{{- end -}}
