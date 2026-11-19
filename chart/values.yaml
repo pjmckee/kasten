@@ -2,12 +2,11 @@ global:
   # -- Domain used to build the Kasten dashboard host name (`kasten.<domain>`).
   domain: dev.bigbang.mil
 
-# -- Set to true when deploying on OpenShift. Passed through from the Big Bang umbrella.
+# -- Set to true when deploying on OpenShift.
 openshift: false
 
 monitoring:
-  # -- Toggle Big Bang monitoring integration: ServiceMonitor, PrometheusRule, and Kasten Grafana dashboards.
-  # The Big Bang umbrella sets this when Prometheus or Alloy metrics scraping is enabled.
+  # -- Toggle the ServiceMonitor and PrometheusRule.
   enabled: false
   serviceMonitor:
     # -- Additional labels for the Kasten ServiceMonitor.
@@ -18,20 +17,18 @@ monitoring:
     scrapeTimeout: 10s
     # -- Scrape scheme. The Big Bang umbrella sets `https` when Istio sidecar mTLS is in use.
     scheme: http
-    # -- TLS configuration for the ServiceMonitor endpoints. The Big Bang umbrella sets the Istio sidecar certificates when needed.
+    # -- TLS configuration for the ServiceMonitor endpoints.
     tlsConfig: {}
     # -- Scrape over HTTP/2. Keep false: with Istio sidecars, ports 8001-8003 are proxied as TCP and the Kasten services speak HTTP/1.1.
     enableHttp2: false
   prometheusRule:
-    # -- Create a PrometheusRule with Kasten availability and action-failure alerts.
+    # -- Create a PrometheusRule with Kasten availability and failed-action alerts.
     enabled: true
     # -- Additional labels for the PrometheusRule.
     additionalLabels: {}
 
 aggregatedApis:
-  # -- When Istio is enabled, set port 10250 on the Kasten aggregated API server to PERMISSIVE mTLS.
-  # The Kubernetes API server is outside the mesh and cannot present a mesh certificate, so the
-  # `*.kio.kasten.io` APIServices are unavailable without this.
+  # -- When Istio is enabled, set port 10250 on the Kasten aggregated API server to PERMISSIVE mTLS. The Kubernetes API server calls it from outside the mesh.
   permissiveMtls: true
 
 bb-common:
@@ -56,7 +53,6 @@ bb-common:
     enabled: false
     ingress:
       definitions:
-        # Standalone default. The Big Bang umbrella passes its global networkPolicies.ingress.definitions.kubeAPI here.
         kubeAPI:
           from:
             - ipBlock:
@@ -66,7 +62,6 @@ bb-common:
             - ipBlock:
                 cidr: 10.0.0.0/8
       to:
-        # The Kubernetes API server calls the Kasten aggregated API server (apps/actions/repositories.kio.kasten.io).
         aggregatedapis:10250:
           podSelector:
             matchLabels:
@@ -74,9 +69,8 @@ bb-common:
           from:
             definition:
               kubeAPI: true
-        # Metrics scraping of Kasten services. Ports 8000-8003 serve /metrics on the Kasten service pods.
         kasten:[8000,8001,8002,8003]:
-          # The upstream chart derives app.kubernetes.io/name from the chart name, which is the "upstream" alias here.
+          # The upstream chart labels its pods with the dependency alias.
           podSelector:
             matchLabels:
               app.kubernetes.io/name: upstream
@@ -86,7 +80,6 @@ bb-common:
               alloy-alloy-metrics@alloy/alloy-metrics: false
     egress:
       definitions:
-        # Standalone default. The Big Bang umbrella passes its global networkPolicies.egress.definitions.storage-subnets here.
         storage-subnets:
           to:
             - ipBlock:
@@ -101,7 +94,6 @@ bb-common:
               tempo/tempo:9411: false
             definition:
               kubeAPI: true
-              # Kasten services and the short-lived data mover and Kanister pods read and write backup data in object storage (location profiles).
               storage-subnets: false
 
   routes:
@@ -118,7 +110,7 @@ bb-common:
         selector:
           service: gateway
         http:
-          # The Kasten dashboard is served from /<release name>/ (k10 by default). Send bare host requests there.
+          # Kasten serves its dashboard under /<release name>/.
           - match:
               - uri:
                   exact: /
@@ -131,37 +123,22 @@ bb-common:
                     number: 80
 
 upstream:
-  # -- Kasten creates its own NetworkPolicies. Big Bang disables them when bb-common NetworkPolicies are enabled
-  # because the upstream policies allow ingress to the gateway and aggregated API from any namespace.
-  networkPolicy:
-    create: true
-
   auth:
     tokenAuth:
-      # -- Big Bang default: require a Kubernetes service account token to sign in to the dashboard.
-      # The Big Bang umbrella switches to OIDC when `packages.kasten.sso.enabled` is true.
+      # BB fix. The dashboard is published on the Istio gateway, so require a token to sign in.
       enabled: true
 
-  eula:
-    # -- Accept the Kasten EULA at install time. When true, `upstream.eula.company` and `upstream.eula.email` are required.
-    # When false, the EULA is accepted in the dashboard on first login.
-    accept: false
-
   metering:
-    # -- `airgap` stops Kasten from reporting license and usage data to Veeam over the internet.
-    # Big Bang defaults to airgap because NetworkPolicies block internet egress by default.
+    # BB fix. Do not report license and usage data to Veeam.
     mode: airgap
 
   global:
     podAnnotations:
-      # BB fix: the aggregated API Service names its TLS port "http", so an Istio sidecar parses the
-      # Kubernetes API server's TLS as plaintext HTTP and drops it. Skip the sidecar for 10250
-      # (only aggregatedapis-svc listens there). Ignored when Istio sidecars are not injected.
+      # BB fix. The aggregated API Service names its TLS port "http", so an Istio sidecar drops the Kubernetes API server's connection.
       traffic.sidecar.istio.io/excludeInboundPorts: "10250"
     image:
       registry: registry1.dso.mil/ironbank/veeam/kasten
       tag: "9.0.10"
-      pullPolicy: Always
     images:
       prometheus: registry1.dso.mil/ironbank/opensource/prometheus/prometheus:v3.16.0
       configmap-reload: registry1.dso.mil/ironbank/opensource/prometheus-operator/prometheus-config-reloader:v0.94.2
@@ -169,12 +146,12 @@ upstream:
     ironbank:
       enabled: true
     imagePullSecret: private-registry
-    # Kubernetes 1.35+ requires the pull secret in application namespaces for Kanister and other worker pods.
+    # BB fix. Worker pods in application namespaces need the pull secret on Kubernetes 1.35+.
     copyImagePullSecretsToAppNamespaces: true
 
   services:
     securityContext:
-      # BB fix: set the group explicitly for the require-non-root-group policy.
+      # BB fix. Set the group for the require-non-root-group policy.
       runAsGroup: 1000
 
   prometheus:
@@ -194,23 +171,15 @@ upstream:
           drop:
             - ALL
 
-  grafana:
-    dashboards:
-      # -- Install the Kasten Grafana dashboards as ConfigMaps. The Big Bang umbrella enables this with Grafana.
-      enabled: false
-
 bbtests:
   enabled: false
   scripts:
     image: registry1.dso.mil/ironbank/big-bang/devops-tester:1.4
     envs:
-      # Namespace created, backed up, and restored by the test.
       TEST_NAMESPACE: kasten-bbtest
-      # Image used for the throwaway workload in TEST_NAMESPACE.
       TEST_IMAGE: registry1.dso.mil/ironbank/big-bang/base:2.1.0
-      # The dashboard is served from /<release name>/.
       DASHBOARD_PATH: "{{ .Release.Name }}"
-      # Set S3_ENDPOINT (plus credentials below) to also export the restore point to object storage.
+      # Set S3_ENDPOINT, S3_ACCESS_KEY, and S3_SECRET_KEY to also export the restore point to an existing bucket.
       S3_ENDPOINT: ""
       S3_BUCKET: kasten
       S3_REGION: us-east-1

@@ -17,10 +17,8 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
-Kasten service ports that serve Prometheus metrics on /metrics.
-The key is the Service port name. The value is the `service` label Kasten's own
-Prometheus applies to the target, which the bundled Grafana dashboards query.
-An empty value keeps the Service name without its "-svc" suffix.
+Kasten Service port names that serve /metrics, mapped to the `service` label the
+upstream Grafana dashboards query. An empty value keeps the Service name without "-svc".
 */}}
 {{- define "kasten.metricsPorts" -}}
 http: ""

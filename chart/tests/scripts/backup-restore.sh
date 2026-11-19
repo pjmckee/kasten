@@ -1,10 +1,4 @@
 #!/bin/bash
-# Big Bang Kasten functional test.
-#
-# 1. Kasten aggregated APIs are available (kube-apiserver -> aggregatedapis-svc works through the mesh and NetworkPolicies).
-# 2. Kasten Deployments are available and the dashboard answers through the gateway.
-# 3. A throwaway namespace is backed up with an on-demand policy (and exported to object storage when S3_ENDPOINT is set).
-# 4. Data is deleted and restored from the restore point, then verified.
 set -euo pipefail
 trap 'echo "❌ exit at ${0}:${LINENO}, command was: ${BASH_COMMAND}" 1>&2' ERR
 
@@ -94,8 +88,7 @@ metadata:
   labels:
     app.kubernetes.io/name: bbtest-app
 spec:
-  # Scaled to zero: the test checks that Kasten captures and restores the spec,
-  # without pulling images into the test namespace.
+  # Scaled to zero so no image is pulled into the test namespace
   replicas: 0
   selector:
     matchLabels:
@@ -192,7 +185,7 @@ spec:
     - action: backup${EXPORT_ACTION}
 EOF
 
-# Aggregated-API types (actions.kio.kasten.io) are not CRDs; skip client-side CRD lookup.
+# Kasten actions are aggregated API types, not CRDs, so skip client-side validation
 RUN=$(cat <<EOF | kubectl create --validate=false -o jsonpath='{.metadata.name}' -f -
 apiVersion: actions.kio.kasten.io/v1alpha1
 kind: RunAction

@@ -15,11 +15,9 @@ spec:
       - {{ .Release.Namespace }}
   selector:
     matchLabels:
-      # app.kubernetes.io/name is the dependency alias ("upstream"), so select on the release instead.
       app.kubernetes.io/instance: {{ .Release.Name }}
     matchExpressions:
-      # Kasten service Services carry a "run: <name>-svc" label. The Prometheus
-      # front-end Service is excluded because it serves under a path prefix.
+      # Kasten's Services carry a "run" label. These three do not serve /metrics.
       - key: run
         operator: Exists
       - key: run
@@ -35,16 +33,13 @@ spec:
       interval: {{ $.Values.monitoring.serviceMonitor.interval }}
       scrapeTimeout: {{ $.Values.monitoring.serviceMonitor.scrapeTimeout }}
       scheme: {{ $.Values.monitoring.serviceMonitor.scheme }}
-      # Ports 8001-8003 have non-protocol names, so an Istio sidecar passes them through as TCP.
-      # Prometheus must then speak HTTP/1.1, which is what the Kasten services serve.
       enableHttp2: {{ $.Values.monitoring.serviceMonitor.enableHttp2 }}
       {{- with $.Values.monitoring.serviceMonitor.tlsConfig }}
       tlsConfig:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       relabelings:
-        # Match the "service" label Kasten's own Prometheus uses, so the
-        # Kasten Grafana dashboards work against Big Bang Prometheus.
+        # The upstream Grafana dashboards query this "service" label.
         {{- if $service }}
         - targetLabel: service
           replacement: {{ $service }}
