@@ -13,8 +13,7 @@ metadata:
 {{- end }}
 {{- if and .Values.bbtests.enabled .Values.bbtests.scripts }}
 ---
-# The backup/restore test creates a namespace and Kasten resources outside the
-# release namespace, which gluon's namespaced Role does not cover.
+# The test creates a namespace and Kasten resources outside the release namespace, which gluon's Role does not cover.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -22,6 +21,7 @@ metadata:
   annotations:
     "helm.sh/hook": test
     "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
   labels:
     {{- include "kasten.labels" . | nindent 4 }}
 rules:
@@ -29,7 +29,7 @@ rules:
     resources: ["namespaces"]
     verbs: ["get", "list", "watch", "create", "delete"]
   - apiGroups: [""]
-    resources: ["configmaps", "secrets", "services"]
+    resources: ["configmaps"]
     verbs: ["get", "list", "watch", "create", "delete", "update", "patch"]
   - apiGroups: ["apps"]
     resources: ["deployments"]
@@ -54,12 +54,50 @@ metadata:
   annotations:
     "helm.sh/hook": test
     "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
   labels:
     {{- include "kasten.labels" . | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: {{ .Release.Name }}-{{ .Release.Namespace }}-script-test
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Release.Name }}-script-sa
+    namespace: {{ .Release.Namespace }}
+---
+# The location profile Secret is only created in the release namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-script-test-secrets
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "delete", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-script-test-secrets
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+  labels:
+    {{- include "kasten.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-script-test-secrets
 subjects:
   - kind: ServiceAccount
     name: {{ .Release.Name }}-script-sa
