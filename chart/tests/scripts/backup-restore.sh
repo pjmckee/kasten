@@ -184,6 +184,18 @@ spec:
   actions:
     - action: backup${EXPORT_ACTION}
 EOF
+# Kasten rejects a run of a policy it has not validated yet
+for attempt in $(seq 1 30); do
+  validation=$(kubectl get policies.config.kio.kasten.io "${POLICY}" -n "${KASTEN_NS}" -o jsonpath='{.status.validation}' 2>/dev/null || true)
+  [[ "${validation}" == "Success" ]] && break
+  echo "  policy validation=${validation:-pending} (${attempt}/30)"
+  sleep 2
+done
+if [[ "${validation}" != "Success" ]]; then
+  kubectl get policies.config.kio.kasten.io "${POLICY}" -n "${KASTEN_NS}" -o yaml || true
+  echo "❌ Policy did not validate"
+  exit 1
+fi
 
 # Kasten actions are aggregated API types, not CRDs, so skip client-side validation
 RUN=$(cat <<EOF | kubectl create --validate=false -o jsonpath='{.metadata.name}' -f -
