@@ -33,7 +33,7 @@ spec:
           annotations:
             summary: Kasten pods are not ready.
             description: Pod {{`{{ $labels.pod }}`}} in namespace {{ .Release.Namespace }} has not been ready for 15 minutes.
-          expr: sum by (pod) (kube_pod_status_ready{namespace="{{ .Release.Namespace }}", condition="false"}) > 0
+          expr: sum by (pod) (kube_pod_status_ready{namespace="{{ .Release.Namespace }}", condition="false"} unless on (pod) kube_pod_status_phase{namespace="{{ .Release.Namespace }}", phase="Succeeded"} == 1) > 0
           for: 15m
           labels:
             severity: warning

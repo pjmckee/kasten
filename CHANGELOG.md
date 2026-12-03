@@ -11,6 +11,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Istio support for the Kasten aggregated API server: port 10250 skips the sidecar in sidecar mode and is PERMISSIVE in ambient mode, so the Kubernetes API server can reach it
 - ServiceMonitor (selected by release, since the upstream alias sets app.kubernetes.io/name=upstream), PrometheusRule, and the upstream Grafana dashboards for Big Bang monitoring
 - ServiceMonitor scrapes over HTTP/1.1 (`enableHttp2: false`) so Istio sidecars can proxy the non-HTTP-named ports 8001-8003
-- PrometheusRule alerts for missing metrics, down services, pods that are not ready, and failed Kasten actions
+- PrometheusRule alerts for missing metrics, down services, pods that are not ready (completed pods are not counted), and failed Kasten actions
 - Istio CNI NetworkAttachmentDefinition for OpenShift
 - Gluon script test that backs up, deletes, and restores a test namespace (optionally exporting to S3), with test-only RBAC that is removed when the test succeeds
