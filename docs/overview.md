@@ -39,6 +39,22 @@ Kasten needs:
 - A location profile (object storage or NFS) to keep backups outside the cluster. Location profiles are created in the
   dashboard or as `profiles.config.kio.kasten.io` resources; they are not Helm values.
 
+## Exporting volume data
+
+A policy with an export action copies the backup, including volume data, to a location profile. Kasten does this with
+short-lived worker pods in `kasten-io`, and two things in a Big Bang cluster affect them:
+
+- **Kyverno.** The worker pods add the `CHOWN`, `FOWNER`, and `DAC_OVERRIDE` capabilities. The Big Bang umbrella
+  adds the `kasten-worker-pods` policy exception for them. The pods that read and write volume data (`copy-vol-data`
+  and `restore-data`) also run as root by default, which Big Bang's non-root policies deny. Create a
+  `StorageSecurityContext` with the user and group that own the application's files, and bind it to the StorageClass
+  with a `StorageSecurityContextBinding`, both in `kasten-io`. Kasten then runs those pods as that user.
+  The [Big Bang Kasten page](https://repo1.dso.mil/big-bang/bigbang/-/blob/master/docs/packages/addons/kasten.md#kyverno)
+  has an example.
+- **NetworkPolicies.** Egress to object storage is allowed on port 443 by default. For storage on another port or
+  inside the cluster, such as Big Bang's MinIO on 9000, add an egress rule under
+  `bb-common.networkPolicies.egress.from."*".to`.
+
 ## Licensing
 
 Kasten is commercial software from Veeam. Without a license key it runs in its free edition: up to 5 worker nodes

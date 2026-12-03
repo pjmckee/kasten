@@ -64,10 +64,15 @@ Then check:
 5. In Prometheus, `up{namespace="kasten-io"}` is 1 for every Kasten service target.
 6. Grafana has the "Kasten Health", "Kasten Catalog", and "Kasten REST API" dashboards, and they show data.
 7. Loki has logs for `{namespace="kasten-io"}`.
-8. `helm test k10 -n kasten-io` passes. It backs up, deletes, and restores the `kasten-bbtest` namespace,
-   and also exports to S3 when `bbtests.scripts.envs.S3_ENDPOINT` is set (Big Bang's CI values and the dev override export to Garage).
+8. `helm test k10 -n bigbang` passes. Flux keeps the Helm release record in the `bigbang` namespace, so
+   `-n kasten-io` reports that the release does not exist. The test backs up, deletes, and restores the
+   `kasten-bbtest` namespace, and also exports to S3 when `bbtests.scripts.envs.S3_ENDPOINT` is set (Big Bang's CI
+   values and the dev override export to Garage). The export runs Kasten's `data-mover-svc` and `create-repo` worker
+   pods, which need the `kasten-worker-pods` Kyverno exception from the umbrella. The test namespace has no volume.
    The test's cluster-wide RBAC is removed again when the test succeeds.
-9. Run a manual backup and restore of a stateful workload with a CSI StorageClass that supports snapshots, if your cluster has one.
-   k3d's `local-path` provisioner does not support snapshots, so Kasten only protects specs and generic volume data there.
-   This is the only check that exercises Kasten's worker pods (data mover and Kanister) under Kyverno, NetworkPolicies, and Istio.
+9. Run a manual backup, export, and restore of a stateful workload with a CSI StorageClass that supports snapshots,
+   if your cluster has one. k3d's `local-path` provisioner does not support snapshots, so Kasten only protects specs
+   and generic volume data there. This is the only check that exercises the pods that move volume data
+   (`copy-vol-data` and `restore-data`) under Kyverno, NetworkPolicies, and Istio. They need a
+   StorageSecurityContext for the volume; see [Exporting volume data](overview.md#exporting-volume-data).
 10. In Prometheus, check that the `kasten` rule group is loaded. Cancel or fail an action and confirm `KastenActionFailed` fires.
